@@ -23,13 +23,16 @@ def write_entry(output: Path) -> None:
         raise ValueError(f"entry must be 1-800 characters, got {len(ENTRY)}")
     output.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
-        dir=output.parent, prefix=".entry-", suffix=".tmp"
+        dir=output.parent, prefix="entry-", suffix=".tmp"
     )
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as tmp:
             tmp.write(ENTRY)
             tmp.flush()
             os.fsync(tmp.fileno())
+        # mkstemp makes a private 0600 file; the grader reads /output as
+        # another user, so the renamed entry must be world-readable.
+        os.chmod(tmp_name, 0o644)
         os.replace(tmp_name, output)
     except BaseException:
         try:
